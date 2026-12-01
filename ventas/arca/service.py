@@ -1,4 +1,5 @@
 # ventas/arca/service.py
+from django.utils import timezone
 from ventas.arca.wsaa import obtener_token
 from ventas.arca.wsfev1 import get_client, obtener_ultimo_numero, enviar_comprobante
 from ventas.models import ReglaArcaPago, ComprobanteArca
@@ -44,7 +45,15 @@ def enviar_a_arca(comprobante):
         doc_tipo = 99
         doc_nro  = 0
 
-    fecha = venta.fecha.strftime("%Y%m%d")
+    fecha = timezone.localtime(venta.fecha).strftime("%Y%m%d")
+
+    # Condición frente al IVA del receptor (obligatoria desde 01/12/2026)
+    if doc_tipo == 99:
+        cond_iva_receptor = 5      # Consumidor final
+    elif tipo_cbte in (1, 2, 3):
+        cond_iva_receptor = 1      # Factura/NC A -> Responsable Inscripto
+    else:
+        cond_iva_receptor = 5      # B con CUIT: ajustar si se guarda la condición del cliente
 
     datos_envio = {
         "punto_venta": punto_venta,
@@ -55,6 +64,7 @@ def enviar_a_arca(comprobante):
         "fecha":       fecha,
         "total":       float(venta.total),
         "alicuota_iva": float(comprobante.alicuota_iva or empresa.arca_alicuota_iva_default),
+        "condicion_iva_receptor": cond_iva_receptor,
     }
     
     # ⬇️ AGREGAR: Si es NC, incluir comprobante asociado

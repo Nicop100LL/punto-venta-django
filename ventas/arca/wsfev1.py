@@ -68,6 +68,7 @@ def enviar_comprobante(client, token, sign, cuit, datos):
 
     neto = round(total / config["divisor"], 2)
     iva  = round(total - neto, 2)
+    cond_iva = datos.get("condicion_iva_receptor", 5)
     
     detalle = {
         "Concepto": 1,
@@ -76,6 +77,7 @@ def enviar_comprobante(client, token, sign, cuit, datos):
         "CbteDesde": datos["numero"],
         "CbteHasta": datos["numero"],
         "CbteFch": datos["fecha"],
+        "CondicionIVAReceptorId": cond_iva,
         "ImpTotal": total,   # ← abs(), siempre positivo
         "ImpTotConc": 0,
         "ImpNeto": neto,
