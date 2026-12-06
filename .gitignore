@@ -24,3 +24,9 @@ media/
 # OS
 .DS_Store
 comercio/settings.py
+
+# Script temporal para importar datos a PostgreSQL
+importar_postgres.py
+db.sqlite3.respaldo_postgresql
+
+media_tienda/

@@ -27,7 +27,7 @@ urlpatterns = [
     path("impresoras/", include("impresoras.urls")),
     path('balanzas/', include('balanzas.urls')),
     path('landing/', views.landing, name='landing'),
-
+    path('mi-tienda/', include('mi_tienda.urls')),
 
 ]
 

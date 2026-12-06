@@ -1,0 +1,775 @@
+
+{% extends "base.html" %}
+
+{% block title %}Mi Tienda | SystemsBucha{% endblock %}
+
+{% block content %}
+
+<div class="max-w-7xl mx-auto space-y-6">
+
+    <!-- ENCABEZADO -->
+    <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-3">
+        <div>
+            <h1 class="text-2xl font-bold text-gray-800">
+                🛒 Administración de Mi Tienda
+            </h1>
+            <p class="text-sm text-gray-500 mt-1">
+                Administrá las categorías, productos y fotografías que ven tus clientes.
+            </p>
+        </div>
+    </div>
+
+    <!-- RESUMEN -->
+    <div class="grid grid-cols-2 md:grid-cols-3 gap-3">
+
+        <div class="bg-white rounded-xl shadow-sm border p-4">
+            <p class="text-xs text-gray-500">Categorías</p>
+            <p class="text-2xl font-bold text-gray-800">
+                {{ categorias|length }}
+            </p>
+        </div>
+
+        <div class="bg-white rounded-xl shadow-sm border p-4">
+            <p class="text-xs text-gray-500">Productos disponibles</p>
+            <p class="text-2xl font-bold text-gray-800">
+                {{ total_productos }}
+            </p>
+            <p class="text-xs text-gray-400">
+                Productos que pueden publicarse
+            </p>
+        </div>
+
+        <div class="bg-white rounded-xl shadow-sm border p-4 col-span-2 md:col-span-1">
+            <p class="text-xs text-gray-500">Administración</p>
+            <p class="font-semibold text-green-700 mt-1">
+                Tienda habilitada
+            </p>
+            <p class="text-xs text-gray-400">
+                Configuración administrada desde el POS
+            </p>
+        </div>
+
+    </div>
+
+    <!-- BUSCADOR -->
+    <div class="bg-white border rounded-xl p-4 shadow-sm">
+        <label for="buscar-producto"
+               class="block text-sm font-semibold text-gray-700 mb-2">
+            Buscar productos o categorías
+        </label>
+
+        <input
+            id="buscar-producto"
+            type="search"
+            placeholder="Nombre o código del producto..."
+            class="w-full border border-gray-300 rounded-lg px-4 py-3
+                   focus:ring-2 focus:ring-blue-500 focus:outline-none">
+    </div>
+
+    <div class="flex items-center justify-between flex-wrap gap-3 my-4">
+        <div>
+            <span class="font-semibold text-gray-700">Visualización:</span>
+        </div>
+
+        <div class="flex gap-2">
+            <button
+                type="button"
+                id="vista-tarjetas"
+                class="px-4 py-2 rounded-lg border bg-blue-600 text-white"
+                onclick="cambiarVista('tarjetas')">
+                ▦ Tarjetas
+            </button>
+
+            <button
+                type="button"
+                id="vista-lista"
+                class="px-4 py-2 rounded-lg border bg-white text-gray-700"
+                onclick="cambiarVista('lista')">
+                ☷ Lista
+            </button>
+        </div>
+    </div>
+
+    <!-- CARGA MASIVA ZIP -->
+    <div class="bg-white border rounded-xl p-4 shadow-sm">
+        <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-3">
+            <div>
+                <h2 class="font-bold text-gray-800">
+                    📸 Carga masiva de fotografías
+                </h2>
+                <p class="text-sm text-gray-500 mt-1">
+                    Subí un ZIP con imágenes cuyo nombre coincida con el código
+                    de cada producto.
+                </p>
+                <p class="text-xs text-gray-400 mt-1">
+                    Ejemplo: 10125.jpg, 10126.png.
+                </p>
+            </div>
+
+            <form id="form-zip"
+                  method="post"
+                  enctype="multipart/form-data"
+                  action="{% url 'mi_tienda:subir_zip' %}"
+                  class="flex flex-col sm:flex-row gap-2">
+
+                {% csrf_token %}
+
+                <input type="file"
+                       name="zip"
+                       accept=".zip"
+                       required
+                       class="text-sm border rounded-lg p-2 max-w-full">
+
+                <button type="submit"
+                        class="bg-blue-600 hover:bg-blue-700 text-white
+                               rounded-lg px-4 py-2 text-sm font-semibold">
+                    Subir ZIP
+                </button>
+            </form>
+        </div>
+
+        <div id="resultado-zip"
+             class="hidden mt-3 rounded-lg p-3 text-sm">
+        </div>
+    </div>
+
+    <!-- CATEGORÍAS -->
+    <div id="contenedor-categorias" class="space-y-4">
+
+    {% for categoria in categorias %}
+
+        <details class="categoria-carpeta bg-white border rounded-xl shadow-sm" open>
+
+            <summary class="cursor-pointer list-none p-4 flex items-center justify-between gap-3 hover:bg-gray-50 rounded-xl">
+
+                <div class="flex items-center gap-3 min-w-0">
+                    <span class="text-2xl">📁</span>
+
+                    <div class="min-w-0">
+                        <h3 class="font-bold text-gray-800">
+                            {{ categoria.nombre }}
+                        </h3>
+
+                        <p class="text-sm text-gray-500">
+                            {{ categoria.total_productos }} productos cargados
+                            ·
+                            {{ categoria.productos_publicables }} disponibles para tienda
+                        </p>
+                    </div>
+                </div>
+
+                <span class="text-gray-400 text-sm">
+                    Abrir / cerrar
+                </span>
+
+            </summary>
+
+            <div class="border-t p-4">
+
+                <!-- PUBLICACIÓN DE LA CATEGORÍA -->
+                <form
+                    method="post"
+                    action="{% url 'mi_tienda:guardar_categoria' categoria.id %}"
+                    class="ajax-save-form flex items-center justify-between gap-3 flex-wrap mb-4 bg-gray-50 rounded-lg p-3">
+
+                    {% csrf_token %}
+
+                    <div>
+                        <p class="font-semibold text-gray-700">
+                            Mostrar esta categoría en la tienda
+                        </p>
+                        <p class="text-xs text-gray-500">
+                            Si la desactivás, no se mostrará su contenido en la tienda pública.
+                        </p>
+                    </div>
+
+                    {% with publicacion_cat=categoria.publicacion_tienda_cache %}
+                        <input type="hidden" name="publicada" value="0">
+
+                        <label class="flex items-center gap-2 cursor-pointer">
+                            <input
+                                type="checkbox"
+                                name="publicada"
+                                value="1"
+                                {% if not publicacion_cat or publicacion_cat.publicada %}checked{% endif %}
+
+                                class="w-5 h-5">
+                            <span class="font-medium text-sm">
+                                Categoría publicada
+                            </span>
+                        </label>
+                        <p class="save-status text-xs text-gray-500 w-full" aria-live="polite"></p>
+                    {% endwith %}
+
+                </form>
+
+                {% if categoria.productos_tienda %}
+
+                    <div class="productos-contenedor">
+
+                        {% for producto in categoria.productos_tienda %}
+
+                            <div class="producto-card border rounded-lg p-3 bg-white">
+
+                                <div class="flex items-start gap-3">
+
+                                    {% with foto=producto.imagenes.all|first %}
+                                        {% if foto %}
+                                            <img
+                                                src="{% url 'mi_tienda:foto_preview' foto.id 'm' %}"
+                                                class="w-20 h-20 object-cover rounded-lg border flex-shrink-0"
+                                                alt="{{ producto.nombre }}">
+                                        {% else %}
+                                            <div class="w-20 h-20 bg-gray-100 rounded-lg flex items-center justify-center text-3xl flex-shrink-0">
+                                                📦
+                                            </div>
+                                        {% endif %}
+                                    {% endwith %}
+
+                                    <div class="flex-1 min-w-0">
+
+                                        <h4 class="font-bold text-gray-800">
+                                            {{ producto.nombre }}
+                                        </h4>
+
+                                        <p class="text-sm text-gray-500">
+                                            Código: {{ producto.codigo }}
+                                        </p>
+
+                                        <p class="text-sm text-gray-500">
+                                            Precio base: ${{ producto.precio_venta }}
+                                        </p>
+
+                                        {% if producto.vende_por_bulto %}
+                                            <p class="text-xs text-blue-700 mt-1">
+                                                Venta por bulto habilitada
+                                            </p>
+                                        {% endif %}
+
+                                    </div>
+
+                                </div>
+
+                                <!-- CONFIGURACIÓN DEL PRODUCTO -->
+                                <form
+                                    method="post"
+                                    action="{% url 'mi_tienda:guardar_publicacion' %}"
+                                    class="ajax-save-form mt-3 border-t pt-3 space-y-3">
+
+                                    {% csrf_token %}
+
+                                    <input
+                                        type="hidden"
+                                        name="producto_id"
+                                        value="{{ producto.id }}">
+
+                                    {% with publicacion=producto.publicacion %}
+
+                                        <div class="flex flex-wrap gap-4">
+
+                                            <label class="flex items-center gap-2 text-sm">
+                                                <input
+                                                    type="checkbox"
+                                                    name="publicado"
+                                                    value="1"
+                                                    {% if not publicacion or publicacion.publicado %}checked{% endif %}>
+                                                Publicar producto
+                                            </label>
+
+                                            <label class="flex items-center gap-2 text-sm">
+                                                <input
+                                                    type="checkbox"
+                                                    name="destacado"
+                                                    value="1"
+                                                    {% if publicacion.destacado %}checked{% endif %}>
+                                                Destacar
+                                            </label>
+
+                                        </div>
+
+                                        <div>
+                                            <label class="block text-sm font-medium mb-1">
+                                                Descripción para la tienda
+                                            </label>
+
+                                            <textarea
+                                                name="descripcion"
+                                                rows="2"
+                                                maxlength="500"
+                                                class="w-full border rounded-lg p-2 text-sm"
+                                                placeholder="Descripción del producto...">{{ publicacion.descripcion }}</textarea>
+                                        </div>
+
+                                        <div class="flex items-center gap-2">
+                                            <label class="text-sm">
+                                                Orden:
+                                            </label>
+
+                                            <input
+                                                type="number"
+                                                name="orden"
+                                                min="0"
+                                                max="9999"
+                                                value="{{ publicacion.orden|default:0 }}"
+                                                class="border rounded-lg p-2 w-24 text-sm">
+                                        </div>
+
+                                    {% endwith %}
+
+                                    <button
+                                        type="submit"
+                                        class="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg text-sm">
+                                        Guardar producto
+                                    </button>
+                                    <p class="save-status text-xs text-gray-500" aria-live="polite"></p>
+
+                                </form>
+
+                                <!-- FOTOS -->
+                                <div class="mt-3 border-t pt-3">
+
+                                    <p class="font-semibold text-sm mb-2">
+                                        Fotografías
+                                    </p>
+
+                                    <div class="flex flex-wrap gap-2 mb-3">
+                                        {% for foto in producto.imagenes.all %}
+                                            <div class="relative">
+                                                <img
+                                                    src="{% url 'mi_tienda:foto_preview' foto.id 'm' %}"
+                                                    class="w-16 h-16 object-cover rounded border"
+                                                    alt="Foto de {{ producto.nombre }}">
+
+                                                <form
+                                                    class="ajax-form"
+                                                    method="post"
+                                                    action="{% url 'mi_tienda:eliminar_foto' foto.id %}"
+                                                    onsubmit="return confirm('¿Eliminar esta fotografía?')">
+                                                    {% csrf_token %}
+                                                    <button
+                                                        type="submit"
+                                                        class="text-xs text-red-600 hover:underline mt-1">
+                                                        Eliminar
+                                                    </button>
+                                                </form>
+                                            </div>
+                                        {% empty %}
+                                            <p class="text-xs text-gray-500">
+                                                Todavía no hay fotografías.
+                                            </p>
+                                        {% endfor %}
+                                    </div>
+
+                                    <form
+                                        class="ajax-form mt-3"
+                                        method="post"
+                                        enctype="multipart/form-data"
+                                        action="{% url 'mi_tienda:subir_foto' producto.id %}">
+
+
+                                        {% csrf_token %}
+
+                                        <input
+                                            type="file"
+                                            name="foto"
+                                            accept="image/jpeg,image/png,image/webp"
+                                            required
+                                            class="text-sm max-w-full">
+
+                                        <button
+                                            type="submit"
+                                            class="bg-gray-700 hover:bg-gray-800 text-white px-3 py-2 rounded-lg text-sm">
+                                            Subir foto
+                                        </button>
+
+                                    </form>
+
+                                </div>
+
+                            </div>
+
+                        {% endfor %}
+
+                    </div>
+
+                {% else %}
+
+                    <p class="text-sm text-gray-500 py-4">
+                        Esta categoría no tiene productos disponibles para publicar.
+                    </p>
+
+                {% endif %}
+
+            </div>
+
+        </details>
+
+    {% empty %}
+
+        <p class="text-gray-500 text-center py-8">
+            No hay categorías disponibles.
+        </p>
+
+    {% endfor %}
+
+</div>
+
+</div>
+
+<style>
+    /* Vista de tarjetas: es la vista predeterminada */
+    .productos-contenedor {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+        gap: 14px;
+    }
+
+    .producto-card {
+        min-width: 0;
+        transition: box-shadow .2s ease;
+    }
+
+    .producto-card:hover {
+        box-shadow: 0 3px 12px rgba(0,0,0,.08);
+    }
+
+    /* Vista de lista */
+    #contenedor-categorias.vista-lista .productos-contenedor {
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+    }
+
+    #contenedor-categorias.vista-lista .producto-card {
+        display: grid;
+        grid-template-columns: minmax(220px, 1fr) minmax(250px, 1.2fr);
+        align-items: start;
+        gap: 12px;
+        padding: 12px;
+    }
+
+    #contenedor-categorias.vista-lista .producto-card > div:last-child {
+        grid-column: 1 / -1;
+    }
+
+    @media (max-width: 700px) {
+        #contenedor-categorias.vista-lista .producto-card {
+            display: block;
+        }
+
+        #contenedor-categorias.vista-lista .producto-card > * {
+            margin-bottom: 12px;
+        }
+    }
+
+    .categoria-carpeta > summary::-webkit-details-marker {
+        display: none;
+    }
+</style>
+
+<!-- JAVASCRIPT -->
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+
+    // BUSCADOR
+    const buscador = document.getElementById('buscar-producto');
+
+    if (buscador) {
+        buscador.addEventListener('input', function () {
+            const texto = this.value.toLowerCase().trim();
+
+            document.querySelectorAll('.categoria-tienda').forEach(categoria => {
+                let visibles = 0;
+
+                const nombreCategoria =
+                    categoria.dataset.categoria || '';
+
+                categoria.querySelectorAll('.producto-tienda').forEach(producto => {
+                    const nombre = producto.dataset.producto || '';
+                    const codigo = producto.dataset.codigo || '';
+
+                    const coincide =
+                        !texto ||
+                        nombre.includes(texto) ||
+                        codigo.includes(texto) ||
+                        nombreCategoria.includes(texto);
+
+                    producto.style.display = coincide ? '' : 'none';
+
+                    if (coincide) visibles++;
+                });
+
+                categoria.style.display = visibles > 0 ? '' : 'none';
+            });
+        });
+    }
+
+    // SUBIR FOTOGRAFÍAS
+    document.querySelectorAll('.form-subir-foto').forEach(form => {
+        form.addEventListener('submit', async function (e) {
+            e.preventDefault();
+
+            const resultado = form.parentElement.querySelector('.resultado-foto');
+            const boton = form.querySelector('button');
+
+            boton.disabled = true;
+            boton.textContent = 'Subiendo...';
+
+            try {
+                const respuesta = await fetch(form.action, {
+                    method: 'POST',
+                    body: new FormData(form),
+                    headers: {'X-Requested-With': 'XMLHttpRequest'}
+                });
+
+                const data = await respuesta.json();
+
+                if (!respuesta.ok || !data.success) {
+                    throw new Error(data.message || 'No se pudo subir la imagen.');
+                }
+
+                resultado.textContent = 'Fotografía cargada correctamente.';
+                resultado.className = 'resultado-foto text-xs mt-2 text-green-600';
+
+                setTimeout(() => location.reload(), 700);
+
+            } catch (error) {
+                resultado.textContent = error.message;
+                resultado.className = 'resultado-foto text-xs mt-2 text-red-600';
+
+                boton.disabled = false;
+                boton.textContent = 'Subir foto';
+            }
+        });
+    });
+
+    // ELIMINAR FOTOGRAFÍAS
+    document.querySelectorAll('.form-eliminar-foto').forEach(form => {
+        form.addEventListener('submit', async function (e) {
+            e.preventDefault();
+
+            if (!confirm('¿Querés eliminar esta fotografía?')) return;
+
+            try {
+                const respuesta = await fetch(form.action, {
+                    method: 'POST',
+                    body: new FormData(form)
+                });
+
+                const data = await respuesta.json();
+
+                if (!respuesta.ok || !data.success) {
+                    throw new Error(data.message || 'No se pudo eliminar la fotografía.');
+                }
+
+                location.reload();
+
+            } catch (error) {
+                alert(error.message);
+            }
+        });
+    });
+
+    // CARGA ZIP
+    const formZip = document.getElementById('form-zip');
+
+    if (formZip) {
+        formZip.addEventListener('submit', async function (e) {
+            e.preventDefault();
+
+            const resultado = document.getElementById('resultado-zip');
+            const boton = formZip.querySelector('button');
+
+            boton.disabled = true;
+            boton.textContent = 'Procesando...';
+
+            try {
+                const respuesta = await fetch(formZip.action, {
+                    method: 'POST',
+                    body: new FormData(formZip)
+                });
+
+                const data = await respuesta.json();
+
+                if (!respuesta.ok || !data.success) {
+                    throw new Error(data.message || 'No se pudo procesar el ZIP.');
+                }
+
+                resultado.className = 'mt-3 rounded-lg p-3 text-sm bg-green-50 text-green-800';
+
+                resultado.innerHTML = `
+                    <strong>Proceso finalizado</strong><br>
+                    Fotografías cargadas: ${data.cargadas}<br>
+                    Sin producto asociado: ${data.sin_producto.length}<br>
+                    Imágenes inválidas: ${data.invalidas.length}<br>
+                    Sin cupo: ${data.sin_cupo.length}
+                `;
+
+                setTimeout(() => location.reload(), 1800);
+
+            } catch (error) {
+                resultado.className = 'mt-3 rounded-lg p-3 text-sm bg-red-50 text-red-700';
+                resultado.textContent = error.message;
+
+            } finally {
+                boton.disabled = false;
+                boton.textContent = 'Subir ZIP';
+            }
+        });
+    }
+
+});
+</script>
+
+<script>
+    function cambiarVista(vista) {
+        const contenedor = document.getElementById('contenedor-categorias');
+        const botonTarjetas = document.getElementById('vista-tarjetas');
+        const botonLista = document.getElementById('vista-lista');
+
+        if (!contenedor) return;
+
+        if (vista === 'lista') {
+            contenedor.classList.add('vista-lista');
+
+            botonLista.classList.add('bg-blue-600', 'text-white');
+            botonLista.classList.remove('bg-white', 'text-gray-700');
+
+            botonTarjetas.classList.remove('bg-blue-600', 'text-white');
+            botonTarjetas.classList.add('bg-white', 'text-gray-700');
+        } else {
+            contenedor.classList.remove('vista-lista');
+
+            botonTarjetas.classList.add('bg-blue-600', 'text-white');
+            botonTarjetas.classList.remove('bg-white', 'text-gray-700');
+
+            botonLista.classList.remove('bg-blue-600', 'text-white');
+            botonLista.classList.add('bg-white', 'text-gray-700');
+        }
+
+        localStorage.setItem('miTiendaVista', vista);
+    }
+
+    document.addEventListener('DOMContentLoaded', function () {
+        const vistaGuardada = localStorage.getItem('miTiendaVista') || 'tarjetas';
+        cambiarVista(vistaGuardada);
+    });
+</script>
+
+<script>
+    document.addEventListener('submit', async function (event) {
+        const form = event.target;
+
+        if (!form.classList.contains('ajax-form')) return;
+
+        event.preventDefault();
+
+        const boton = form.querySelector('button[type="submit"]');
+        if (boton) boton.disabled = true;
+
+        try {
+            const respuesta = await fetch(form.action, {
+                method: 'POST',
+                body: new FormData(form),
+                headers: {
+                    'X-Requested-With': 'XMLHttpRequest'
+                }
+            });
+
+            const resultado = await respuesta.json();
+
+            if (!respuesta.ok || !resultado.success) {
+                alert(resultado.message || 'No se pudo completar la operación.');
+                if (boton) boton.disabled = false;
+                return;
+            }
+
+            window.location.reload();
+
+        } catch (error) {
+            alert('Ocurrió un error al comunicarse con el servidor.');
+            if (boton) boton.disabled = false;
+        }
+    });
+</script>
+
+
+<script>
+document.addEventListener('change', function (event) {
+    const input = event.target;
+
+    if (
+        input.matches('.ajax-save-form input[type="checkbox"]') &&
+        input.form
+    ) {
+        input.form.requestSubmit();
+    }
+});
+
+document.addEventListener('submit', async function (event) {
+    const form = event.target;
+
+    if (!form.classList.contains('ajax-save-form')) {
+        return;
+    }
+
+    event.preventDefault();
+
+    if (form.dataset.saving === 'true') {
+        return;
+    }
+
+    form.dataset.saving = 'true';
+
+    const estado = form.querySelector('.save-status');
+    const boton = form.querySelector('button[type="submit"]');
+
+    if (estado) {
+        estado.textContent = 'Guardando...';
+        estado.className = 'save-status text-xs text-blue-600';
+    }
+
+    if (boton) {
+        boton.disabled = true;
+    }
+
+    try {
+        const respuesta = await fetch(form.action, {
+            method: 'POST',
+            body: new FormData(form),
+            headers: {
+                'X-Requested-With': 'XMLHttpRequest'
+            }
+        });
+
+        const resultado = await respuesta.json();
+
+        if (!respuesta.ok || !resultado.success) {
+            throw new Error(
+                resultado.message || 'No se pudo guardar el cambio.'
+            );
+        }
+
+        if (estado) {
+            estado.textContent = '✓ Guardado';
+            estado.className = 'save-status text-xs text-green-600';
+        }
+
+    } catch (error) {
+        if (estado) {
+            estado.textContent = 'Error: ' + error.message;
+            estado.className = 'save-status text-xs text-red-600';
+        }
+
+    } finally {
+        form.dataset.saving = 'false';
+
+        if (boton) {
+            boton.disabled = false;
+        }
+    }
+});
+</script>
+
+
+{% endblock %}

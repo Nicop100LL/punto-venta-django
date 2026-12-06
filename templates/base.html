@@ -191,15 +191,31 @@
                   class="block px-4 py-2 rounded hover:bg-blue-100">
                    💼 Cajas
                 </a>
+                {% if request.user.empresa %}
                 {% if request.user.empresa.usa_balanza %}
-                <a href="{% url 'balanzas:panel' %}"
-                class="block px-4 py-2 rounded hover:bg-blue-100 {% if '/balanzas/' in request.path %}bg-blue-100{% endif %}">
-                ⚖️ Balanza</a>
-                {% endif %}
-                {% if request.user.empresa.usa_venta_por_caja %}
-                <a href="{% url 'lista_presupuestos' %}" class="block px-4 py-2 rounded hover:bg-blue-100">📋 Presupuestos</a>
+                    <a href="{% url 'balanzas:panel' %}"
+                    class="block py-2 px-4 rounded hover:bg-blue-100 transition
+                    {% if '/balanzas/' in request.path %}bg-blue-100 text-blue-900 font-semibold{% endif %}">
+                        ⚖️ Balanza
+                    </a>
                 {% endif %}
 
+                {% if request.user.empresa.usa_venta_por_caja %}
+                    <a href="{% url 'lista_presupuestos' %}"
+                    class="block py-2 px-4 rounded hover:bg-blue-100 transition
+                    {% if '/presupuestos/' in request.path %}bg-blue-100 text-blue-900 font-semibold{% endif %}">
+                        📋 Presupuestos
+                    </a>
+                {% endif %}
+            {% endif %}
+
+            {% if tienda_activa %}
+                <a href="{% url 'mi_tienda:panel' %}"
+                class="block py-2 px-4 rounded hover:bg-blue-100 transition
+                {% if '/mi-tienda/' in request.path %}bg-blue-100 text-blue-900 font-semibold{% endif %}">
+                    🛒 Mi Tienda
+                </a>
+            {% endif %}
 
             </nav>
        <!-- BLOQUE CAJA -->
