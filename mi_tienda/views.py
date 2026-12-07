@@ -1,13 +1,14 @@
 from django.conf import settings
 from django.http import Http404, JsonResponse, FileResponse
 from django.shortcuts import get_object_or_404, render, redirect
-from django.views.decorators.http import require_POST
-from productos.models import Producto
+from django.template.loader import render_to_string
+from django.views.decorators.http import require_POST, require_GET
+from django.db.models import Count, Q
+
+from productos.models import Producto, Categoria
+
 from .decorators import tienda_requerida
-from django.db.models import Prefetch, Count, Q
 from .services import agregar_foto, leer_zip, ImagenInvalida
-from django.db.models import Prefetch
-from productos.models import Categoria, Producto
 from .models import (
     TiendaConfig,
     Publicacion,
@@ -33,13 +34,6 @@ def productos_publicables(empresa_id):
 def panel(request):
     empresa_id = request.user.empresa_id
 
-    productos = (
-        productos_publicables(empresa_id)
-        .select_related('categoria', 'publicacion')
-        .prefetch_related('imagenes')
-        .order_by('nombre')
-    )
-
     categorias = (
         Categoria.objects
         .filter(empresa_id=empresa_id)
@@ -60,13 +54,6 @@ def panel(request):
                     & ~Q(producto__codigo=PRODUCTO_VARIOS_CODIGO)
                 ),
                 distinct=True
-            )
-        )
-        .prefetch_related(
-            Prefetch(
-                'producto_set',
-                queryset=productos,
-                to_attr='productos_tienda'
             )
         )
         .order_by('nombre')
@@ -97,6 +84,56 @@ def panel(request):
             'total_productos': total_productos,
         }
     )
+
+@require_GET
+@tienda_requerida
+def cargar_productos_categoria(request, categoria_id):
+    empresa_id = request.user.empresa_id
+
+    categoria = get_object_or_404(
+        Categoria,
+        id=categoria_id,
+        empresa_id=empresa_id
+    )
+
+    try:
+        offset = int(request.GET.get('offset', 0))
+        offset = max(0, min(offset, 1000000))
+    except (TypeError, ValueError):
+        return JsonResponse(
+            {'success': False, 'message': 'Paginación inválida.'},
+            status=400
+        )
+
+    productos = (
+        productos_publicables(empresa_id)
+        .filter(categoria_id=categoria.id)
+        .select_related('publicacion')
+        .prefetch_related('imagenes')
+        .order_by('nombre', 'id')
+    )
+
+    limite = 30
+
+    resultados = list(productos[offset:offset + limite + 1])
+
+    hay_mas = len(resultados) > limite
+    resultados = resultados[:limite]
+
+    html = render_to_string(
+        'mi_tienda/_productos_categoria.html',
+        {
+            'productos': resultados,
+        },
+        request=request
+    )
+
+    return JsonResponse({
+        'success': True,
+        'html': html,
+        'hay_mas': hay_mas,
+        'siguiente_offset': offset + len(resultados),
+    })
 
 @require_POST
 @tienda_requerida

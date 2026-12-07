@@ -134,18 +134,24 @@
     </div>
 
     <!-- CATEGORÍAS -->
-    <div id="contenedor-categorias" class="space-y-4">
+<div id="contenedor-categorias" class="space-y-4">
 
     {% for categoria in categorias %}
 
-        <details class="categoria-carpeta bg-white border rounded-xl shadow-sm" open>
+        <details
+            class="categoria-carpeta categoria-tienda bg-white border rounded-xl shadow-sm"
+            data-categoria="{{ categoria.nombre|lower }}"
+            data-url="{% url 'mi_tienda:cargar_productos_categoria' categoria.id %}"
+        >
 
             <summary class="cursor-pointer list-none p-4 flex items-center justify-between gap-3 hover:bg-gray-50 rounded-xl">
 
                 <div class="flex items-center gap-3 min-w-0">
+
                     <span class="text-2xl">📁</span>
 
                     <div class="min-w-0">
+
                         <h3 class="font-bold text-gray-800">
                             {{ categoria.nombre }}
                         </h3>
@@ -155,7 +161,9 @@
                             ·
                             {{ categoria.productos_publicables }} disponibles para tienda
                         </p>
+
                     </div>
+
                 </div>
 
                 <span class="text-gray-400 text-sm">
@@ -167,10 +175,12 @@
             <div class="border-t p-4">
 
                 <!-- PUBLICACIÓN DE LA CATEGORÍA -->
+
                 <form
                     method="post"
                     action="{% url 'mi_tienda:guardar_categoria' categoria.id %}"
-                    class="ajax-save-form flex items-center justify-between gap-3 flex-wrap mb-4 bg-gray-50 rounded-lg p-3">
+                    class="ajax-save-form flex items-center justify-between gap-3 flex-wrap mb-4 bg-gray-50 rounded-lg p-3"
+                >
 
                     {% csrf_token %}
 
@@ -178,227 +188,51 @@
                         <p class="font-semibold text-gray-700">
                             Mostrar esta categoría en la tienda
                         </p>
+
                         <p class="text-xs text-gray-500">
                             Si la desactivás, no se mostrará su contenido en la tienda pública.
                         </p>
                     </div>
 
                     {% with publicacion_cat=categoria.publicacion_tienda_cache %}
+
                         <input type="hidden" name="publicada" value="0">
 
                         <label class="flex items-center gap-2 cursor-pointer">
+
                             <input
                                 type="checkbox"
                                 name="publicada"
                                 value="1"
                                 {% if not publicacion_cat or publicacion_cat.publicada %}checked{% endif %}
+                                class="w-5 h-5"
+                            >
 
-                                class="w-5 h-5">
                             <span class="font-medium text-sm">
                                 Categoría publicada
                             </span>
+
                         </label>
+
                         <p class="save-status text-xs text-gray-500 w-full" aria-live="polite"></p>
+
                     {% endwith %}
 
                 </form>
 
-                {% if categoria.productos_tienda %}
+                <!-- PRODUCTOS CARGADOS POR AJAX -->
 
-                    <div class="productos-contenedor">
-
-                        {% for producto in categoria.productos_tienda %}
-
-                            <div class="producto-card border rounded-lg p-3 bg-white">
-
-                                <div class="flex items-start gap-3">
-
-                                    {% with foto=producto.imagenes.all|first %}
-                                        {% if foto %}
-                                            <img
-                                                src="{% url 'mi_tienda:foto_preview' foto.id 'm' %}"
-                                                class="w-20 h-20 object-cover rounded-lg border flex-shrink-0"
-                                                alt="{{ producto.nombre }}">
-                                        {% else %}
-                                            <div class="w-20 h-20 bg-gray-100 rounded-lg flex items-center justify-center text-3xl flex-shrink-0">
-                                                📦
-                                            </div>
-                                        {% endif %}
-                                    {% endwith %}
-
-                                    <div class="flex-1 min-w-0">
-
-                                        <h4 class="font-bold text-gray-800">
-                                            {{ producto.nombre }}
-                                        </h4>
-
-                                        <p class="text-sm text-gray-500">
-                                            Código: {{ producto.codigo }}
-                                        </p>
-
-                                        <p class="text-sm text-gray-500">
-                                            Precio base: ${{ producto.precio_venta }}
-                                        </p>
-
-                                        {% if producto.vende_por_bulto %}
-                                            <p class="text-xs text-blue-700 mt-1">
-                                                Venta por bulto habilitada
-                                            </p>
-                                        {% endif %}
-
-                                    </div>
-
-                                </div>
-
-                                <!-- CONFIGURACIÓN DEL PRODUCTO -->
-                                <form
-                                    method="post"
-                                    action="{% url 'mi_tienda:guardar_publicacion' %}"
-                                    class="ajax-save-form mt-3 border-t pt-3 space-y-3">
-
-                                    {% csrf_token %}
-
-                                    <input
-                                        type="hidden"
-                                        name="producto_id"
-                                        value="{{ producto.id }}">
-
-                                    {% with publicacion=producto.publicacion %}
-
-                                        <div class="flex flex-wrap gap-4">
-
-                                            <label class="flex items-center gap-2 text-sm">
-                                                <input
-                                                    type="checkbox"
-                                                    name="publicado"
-                                                    value="1"
-                                                    {% if not publicacion or publicacion.publicado %}checked{% endif %}>
-                                                Publicar producto
-                                            </label>
-
-                                            <label class="flex items-center gap-2 text-sm">
-                                                <input
-                                                    type="checkbox"
-                                                    name="destacado"
-                                                    value="1"
-                                                    {% if publicacion.destacado %}checked{% endif %}>
-                                                Destacar
-                                            </label>
-
-                                        </div>
-
-                                        <div>
-                                            <label class="block text-sm font-medium mb-1">
-                                                Descripción para la tienda
-                                            </label>
-
-                                            <textarea
-                                                name="descripcion"
-                                                rows="2"
-                                                maxlength="500"
-                                                class="w-full border rounded-lg p-2 text-sm"
-                                                placeholder="Descripción del producto...">{{ publicacion.descripcion }}</textarea>
-                                        </div>
-
-                                        <div class="flex items-center gap-2">
-                                            <label class="text-sm">
-                                                Orden:
-                                            </label>
-
-                                            <input
-                                                type="number"
-                                                name="orden"
-                                                min="0"
-                                                max="9999"
-                                                value="{{ publicacion.orden|default:0 }}"
-                                                class="border rounded-lg p-2 w-24 text-sm">
-                                        </div>
-
-                                    {% endwith %}
-
-                                    <button
-                                        type="submit"
-                                        class="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg text-sm">
-                                        Guardar producto
-                                    </button>
-                                    <p class="save-status text-xs text-gray-500" aria-live="polite"></p>
-
-                                </form>
-
-                                <!-- FOTOS -->
-                                <div class="mt-3 border-t pt-3">
-
-                                    <p class="font-semibold text-sm mb-2">
-                                        Fotografías
-                                    </p>
-
-                                    <div class="flex flex-wrap gap-2 mb-3">
-                                        {% for foto in producto.imagenes.all %}
-                                            <div class="relative">
-                                                <img
-                                                    src="{% url 'mi_tienda:foto_preview' foto.id 'm' %}"
-                                                    class="w-16 h-16 object-cover rounded border"
-                                                    alt="Foto de {{ producto.nombre }}">
-
-                                                <form
-                                                    class="ajax-form"
-                                                    method="post"
-                                                    action="{% url 'mi_tienda:eliminar_foto' foto.id %}"
-                                                    onsubmit="return confirm('¿Eliminar esta fotografía?')">
-                                                    {% csrf_token %}
-                                                    <button
-                                                        type="submit"
-                                                        class="text-xs text-red-600 hover:underline mt-1">
-                                                        Eliminar
-                                                    </button>
-                                                </form>
-                                            </div>
-                                        {% empty %}
-                                            <p class="text-xs text-gray-500">
-                                                Todavía no hay fotografías.
-                                            </p>
-                                        {% endfor %}
-                                    </div>
-
-                                    <form
-                                        class="ajax-form mt-3"
-                                        method="post"
-                                        enctype="multipart/form-data"
-                                        action="{% url 'mi_tienda:subir_foto' producto.id %}">
-
-
-                                        {% csrf_token %}
-
-                                        <input
-                                            type="file"
-                                            name="foto"
-                                            accept="image/jpeg,image/png,image/webp"
-                                            required
-                                            class="text-sm max-w-full">
-
-                                        <button
-                                            type="submit"
-                                            class="bg-gray-700 hover:bg-gray-800 text-white px-3 py-2 rounded-lg text-sm">
-                                            Subir foto
-                                        </button>
-
-                                    </form>
-
-                                </div>
-
-                            </div>
-
-                        {% endfor %}
-
-                    </div>
-
-                {% else %}
+                <div
+                    class="categoria-productos"
+                    data-cargada="false"
+                    data-offset="0"
+                >
 
                     <p class="text-sm text-gray-500 py-4">
-                        Esta categoría no tiene productos disponibles para publicar.
+                        Abrí esta categoría para cargar sus productos.
                     </p>
 
-                {% endif %}
+                </div>
 
             </div>
 
@@ -771,5 +605,148 @@ document.addEventListener('submit', async function (event) {
 });
 </script>
 
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+
+    const categorias = document.querySelectorAll(
+        '#contenedor-categorias .categoria-tienda'
+    );
+
+    async function cargarProductos(categoria, reiniciar = false) {
+
+        const contenedor = categoria.querySelector('.categoria-productos');
+
+        if (!contenedor) return;
+
+        if (contenedor.dataset.cargando === 'true') return;
+
+        const offset = reiniciar
+            ? 0
+            : parseInt(contenedor.dataset.offset || '0', 10);
+
+        contenedor.dataset.cargando = 'true';
+
+        if (reiniciar) {
+            contenedor.dataset.cargada = 'false';
+            contenedor.dataset.offset = '0';
+            contenedor.innerHTML = '';
+        }
+
+        const url = new URL(categoria.dataset.url, window.location.origin);
+        url.searchParams.set('offset', offset);
+
+        if (offset === 0) {
+            contenedor.innerHTML =
+                '<p class="text-sm text-blue-600 py-4">Cargando productos...</p>';
+        } else {
+            const boton = contenedor.querySelector('.cargar-mas-productos');
+            if (boton) {
+                boton.disabled = true;
+                boton.textContent = 'Cargando...';
+            }
+        }
+
+        try {
+
+            const respuesta = await fetch(url, {
+                method: 'GET',
+                headers: {
+                    'X-Requested-With': 'XMLHttpRequest'
+                }
+            });
+
+            const data = await respuesta.json();
+
+            if (!respuesta.ok || !data.success) {
+                throw new Error(
+                    data.message || 'No se pudieron cargar los productos.'
+                );
+            }
+
+            if (offset === 0) {
+                contenedor.innerHTML = '';
+            } else {
+                const boton = contenedor.querySelector('.cargar-mas-productos');
+                if (boton) boton.remove();
+            }
+
+            if (data.html.trim()) {
+
+                const fragmento = document.createElement('div');
+                fragmento.innerHTML = data.html;
+
+                contenedor.appendChild(fragmento);
+
+            } else if (offset === 0) {
+
+                contenedor.innerHTML =
+                    '<p class="text-sm text-gray-500 py-4">Esta categoría no tiene productos disponibles para publicar.</p>';
+
+            }
+
+            contenedor.dataset.offset = data.siguiente_offset;
+            contenedor.dataset.cargada = 'true';
+
+            if (data.hay_mas) {
+
+                const boton = document.createElement('button');
+
+                boton.type = 'button';
+                boton.className =
+                    'cargar-mas-productos mt-4 bg-gray-100 hover:bg-gray-200 text-gray-700 px-4 py-2 rounded-lg text-sm';
+
+                boton.textContent = 'Cargar 30 productos más';
+
+                boton.addEventListener('click', function () {
+                    cargarProductos(categoria);
+                });
+
+                contenedor.appendChild(boton);
+            }
+
+        } catch (error) {
+
+            contenedor.innerHTML = `
+                <p class="text-sm text-red-600 py-3">
+                    ${error.message}
+                </p>
+                <button
+                    type="button"
+                    class="reintentar-productos bg-gray-100 px-4 py-2 rounded-lg text-sm"
+                >
+                    Reintentar
+                </button>
+            `;
+
+            contenedor.querySelector('.reintentar-productos')
+                .addEventListener('click', function () {
+                    cargarProductos(categoria, true);
+                });
+
+        } finally {
+
+            contenedor.dataset.cargando = 'false';
+
+        }
+    }
+
+    categorias.forEach(function (categoria) {
+
+        categoria.addEventListener('toggle', function () {
+
+            if (
+                categoria.open &&
+                categoria.querySelector('.categoria-productos')
+                    .dataset.cargada !== 'true'
+            ) {
+                cargarProductos(categoria, true);
+            }
+
+        });
+
+    });
+
+});
+</script>
 
 {% endblock %}
