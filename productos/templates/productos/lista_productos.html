@@ -49,7 +49,17 @@
     <!-- Productos por categoría -->
     {% for categoria in categorias %}
     <div class="mb-6 categoria-bloque" data-categoria-id="{{ categoria.id }}">
-      <h2 class="text-xl font-semibold mb-2">{{ categoria.nombre }}</h2>
+          <div class="flex items-center gap-2 mb-2 categoria-titulo"
+        data-url="{% url 'editar_categoria' categoria.id %}">
+
+      <h2 class="text-xl font-semibold categoria-nombre">{{ categoria.nombre }}</h2>
+
+      <button type="button"
+              class="btn-editar-categoria text-gray-400 hover:text-blue-600 text-sm"
+              title="Corregir nombre">
+        ✏️
+      </button>
+    </div>
       <div id="productos-categoria-{{ categoria.id }}" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
         {% for p in productos %}
         {% if p.categoria == categoria %}
@@ -1206,6 +1216,88 @@ document.addEventListener('DOMContentLoaded', function () {
 });
 </script>
 
+<script>
+document.addEventListener('click', function (e) {
+  const btn = e.target.closest('.btn-editar-categoria');
+  if (!btn) return;
 
+  const contenedor = btn.closest('.categoria-titulo');
+  const h2 = contenedor.querySelector('.categoria-nombre');
+  if (contenedor.querySelector('input')) return; // ya está editando
+
+  const nombreOriginal = h2.textContent.trim();
+
+  const input = document.createElement('input');
+  input.type = 'text';
+  input.value = nombreOriginal;
+  input.maxLength = 100;
+  input.className = 'text-xl font-semibold border-b-2 border-blue-500 bg-transparent focus:outline-none';
+
+  h2.classList.add('hidden');
+  btn.classList.add('hidden');
+  h2.after(input);
+  input.focus();
+  input.select();
+
+  let terminado = false;
+
+  function cerrar(nuevoNombre) {
+    terminado = true;
+    h2.textContent = nuevoNombre;
+    h2.classList.remove('hidden');
+    btn.classList.remove('hidden');
+    input.remove();
+  }
+
+  async function guardar() {
+    if (terminado) return;
+    const nuevo = input.value.trim();
+
+    if (nuevo === nombreOriginal) return cerrar(nombreOriginal);
+
+    terminado = true;
+    input.disabled = true;
+
+    try {
+      const resp = await fetch(contenedor.dataset.url, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/x-www-form-urlencoded',
+          'X-CSRFToken': document.querySelector('[name=csrfmiddlewaretoken]').value,
+          'X-Requested-With': 'XMLHttpRequest'
+        },
+        body: new URLSearchParams({ nombre: nuevo })
+      });
+      const data = await resp.json();
+
+      if (!data.success) {
+        showToast('⚠️ ' + data.message, 'error');
+        return cerrar(nombreOriginal);
+      }
+
+      cerrar(data.nombre);
+      actualizarNombreCategoriaEnSelects(contenedor.closest('.categoria-bloque').dataset.categoriaId, data.nombre);
+      showToast('✅ Categoría renombrada');
+
+    } catch (err) {
+      showToast('❌ Error al guardar', 'error');
+      cerrar(nombreOriginal);
+    }
+  }
+
+  input.addEventListener('keydown', function (ev) {
+    if (ev.key === 'Enter') { ev.preventDefault(); guardar(); }
+    if (ev.key === 'Escape') { cerrar(nombreOriginal); }
+  });
+  input.addEventListener('blur', guardar);
+});
+
+// Mantiene sincronizados los <select> de la página
+function actualizarNombreCategoriaEnSelects(id, nombre) {
+  document.querySelectorAll(
+    `#filtro-categoria option[value="${id}"], #select-categoria option[value="${id}"]`
+  ).forEach(o => o.textContent = nombre);
+}
+</script>
 
 {% endblock %}

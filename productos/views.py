@@ -1241,6 +1241,42 @@ def nueva_categoria(request):
     return JsonResponse({'success': True, 'id': cat.id, 'nombre': cat.nombre})
 
 
+@login_required
+@require_POST
+def editar_categoria(request, id):
+    categoria = get_object_or_404(
+        Categoria, id=id, empresa=request.user.empresa
+    )
+
+    nombre = request.POST.get('nombre', '').strip()
+
+    if not nombre:
+        return JsonResponse({
+            'success': False,
+            'message': 'El nombre no puede estar vacío.'
+        })
+
+    if len(nombre) > 100:
+        return JsonResponse({
+            'success': False,
+            'message': 'El nombre es demasiado largo (máximo 100 caracteres).'
+        })
+
+    if Categoria.objects.filter(
+        empresa=request.user.empresa,
+        nombre__iexact=nombre
+    ).exclude(id=categoria.id).exists():
+        return JsonResponse({
+            'success': False,
+            'message': f'Ya existe una categoría llamada "{nombre}".'
+        })
+
+    categoria.nombre = nombre
+    categoria.save(update_fields=['nombre'])
+
+    return JsonResponse({'success': True, 'nombre': categoria.nombre})
+
+
 # ESTO VA EN TUS VISTAS (views.py)
 # Actualiza tu función crear_categoria existente O agrega esta si no la tienes en la forma correcta
 
