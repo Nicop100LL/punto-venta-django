@@ -945,7 +945,19 @@ def editar_cliente(request):
 
             cliente.nombre = request.POST.get('nombre', '')
             cliente.cuit = request.POST.get('cuit', '')
-            cliente.condicion_iva = request.POST.get('condicion_iva', '')
+
+            condicion_iva = request.POST.get('condicion_iva', '')
+            condiciones_validas = dict(
+                Cliente._meta.get_field('condicion_iva').choices
+            )
+
+            if condicion_iva not in condiciones_validas:
+                return JsonResponse({
+                    'success': False,
+                    'error': 'La condición frente al IVA no es válida'
+                }, status=400)
+
+            cliente.condicion_iva = condicion_iva
             cliente.direccion = request.POST.get('direccion', '')
             cliente.save()
 

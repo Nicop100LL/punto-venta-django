@@ -4,6 +4,7 @@
 
     <div
         class="producto-card producto-tienda border rounded-lg p-3 bg-white"
+        data-producto-id="{{ producto.id }}"
         data-producto="{{ producto.nombre|lower }}"
         data-codigo="{{ producto.codigo|lower }}"
     >
@@ -34,6 +35,11 @@
                 <p class="text-sm text-gray-500">
                     Código: {{ producto.codigo }}
                 </p>
+                {% if mostrar_categoria %}
+                    <p class="text-xs text-gray-400">
+                        Categoría: {{ producto.categoria.nombre }}
+                    </p>
+                {% endif %}
 
                 <p class="text-sm text-gray-500">
                     Precio base: ${{ producto.precio_venta }}

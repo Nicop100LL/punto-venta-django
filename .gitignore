@@ -30,3 +30,9 @@ importar_postgres.py
 db.sqlite3.respaldo_postgresql
 
 media_tienda/
+
+mi_tienda/models.py.bak
+ventas/views.py.bak_20261206_134043
+ventas/arca/service.py.bak_20261206_134043
+ventas/templates/ventas/lista_clientes.html.bak_20261206_134043
+mi_tienda/templates/mi_tienda/panel.html.bak

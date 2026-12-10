@@ -33,10 +33,17 @@ urlpatterns = [
     ),
 
     path('zip/', views.subir_zip, name='subir_zip'),
+    
+    path('buscar/', views.buscar_productos, name='buscar_productos'),
 
     path(
         'categoria/<int:categoria_id>/guardar/',
         views.guardar_categoria,
         name='guardar_categoria'
+    ),
+    path(
+        'producto/<int:producto_id>/tarjeta/',
+        views.tarjeta_producto,
+        name='tarjeta_producto'
     ),
 ]

@@ -47,13 +47,26 @@ def enviar_a_arca(comprobante):
 
     fecha = timezone.localtime(venta.fecha).strftime("%Y%m%d")
 
-    # Condición frente al IVA del receptor (obligatoria desde 01/12/2026)
-    if doc_tipo == 99:
-        cond_iva_receptor = 5      # Consumidor final
-    elif tipo_cbte in (1, 2, 3):
-        cond_iva_receptor = 1      # Factura/NC A -> Responsable Inscripto
+    # Condición frente al IVA del receptor.
+    if venta.cliente and venta.cliente.cuit:
+        equivalencias_iva = {
+            "RI": 1,
+            "MT": 6,
+            "CF": 5,
+            "EX": 4,
+        }
+
+        condicion_cliente = venta.cliente.condicion_iva
+
+        if condicion_cliente not in equivalencias_iva:
+            raise Exception(
+                f"Condición IVA desconocida para el cliente "
+                f"{venta.cliente.nombre}: {condicion_cliente}"
+            )
+
+        cond_iva_receptor = equivalencias_iva[condicion_cliente]
     else:
-        cond_iva_receptor = 5      # B con CUIT: ajustar si se guarda la condición del cliente
+        cond_iva_receptor = 5
 
     datos_envio = {
         "punto_venta": punto_venta,

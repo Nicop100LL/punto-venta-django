@@ -55,15 +55,19 @@
     <div class="bg-white border rounded-xl p-4 shadow-sm">
         <label for="buscar-producto"
                class="block text-sm font-semibold text-gray-700 mb-2">
-            Buscar productos o categorías
+            Buscar en toda la tienda
         </label>
 
         <input
             id="buscar-producto"
             type="search"
-            placeholder="Nombre o código del producto..."
+            autocomplete="off"
+            data-url="{% url 'mi_tienda:buscar_productos' %}"
+            placeholder="Nombre, código o categoría (mínimo 2 letras)..."
             class="w-full border border-gray-300 rounded-lg px-4 py-3
                    focus:ring-2 focus:ring-blue-500 focus:outline-none">
+
+        <p id="estado-busqueda" class="text-xs text-gray-500 mt-2 hidden"></p>
     </div>
 
     <div class="flex items-center justify-between flex-wrap gap-3 my-4">
@@ -133,8 +137,13 @@
         </div>
     </div>
 
+    <!-- RESULTADOS DE BÚSQUEDA -->
+    <div id="resultados-busqueda" class="hidden"></div>
+
     <!-- CATEGORÍAS -->
-<div id="contenedor-categorias" class="space-y-4">
+    <div id="contenedor-categorias"
+         class="space-y-4"
+         data-tarjeta-url="{% url 'mi_tienda:tarjeta_producto' 0 %}">
 
     {% for categoria in categorias %}
 
@@ -268,13 +277,13 @@
     }
 
     /* Vista de lista */
-    #contenedor-categorias.vista-lista .productos-contenedor {
+    .vista-lista .productos-contenedor {
         display: flex;
         flex-direction: column;
         gap: 8px;
     }
 
-    #contenedor-categorias.vista-lista .producto-card {
+    .vista-lista .producto-card {
         display: grid;
         grid-template-columns: minmax(220px, 1fr) minmax(250px, 1.2fr);
         align-items: start;
@@ -282,16 +291,16 @@
         padding: 12px;
     }
 
-    #contenedor-categorias.vista-lista .producto-card > div:last-child {
+    .vista-lista .producto-card > div:last-child {
         grid-column: 1 / -1;
     }
 
     @media (max-width: 700px) {
-        #contenedor-categorias.vista-lista .producto-card {
+        .vista-lista .producto-card {
             display: block;
         }
 
-        #contenedor-categorias.vista-lista .producto-card > * {
+        .vista-lista .producto-card > * {
             margin-bottom: 12px;
         }
     }
@@ -304,105 +313,6 @@
 <!-- JAVASCRIPT -->
 <script>
 document.addEventListener('DOMContentLoaded', function () {
-
-    // BUSCADOR
-    const buscador = document.getElementById('buscar-producto');
-
-    if (buscador) {
-        buscador.addEventListener('input', function () {
-            const texto = this.value.toLowerCase().trim();
-
-            document.querySelectorAll('.categoria-tienda').forEach(categoria => {
-                let visibles = 0;
-
-                const nombreCategoria =
-                    categoria.dataset.categoria || '';
-
-                categoria.querySelectorAll('.producto-tienda').forEach(producto => {
-                    const nombre = producto.dataset.producto || '';
-                    const codigo = producto.dataset.codigo || '';
-
-                    const coincide =
-                        !texto ||
-                        nombre.includes(texto) ||
-                        codigo.includes(texto) ||
-                        nombreCategoria.includes(texto);
-
-                    producto.style.display = coincide ? '' : 'none';
-
-                    if (coincide) visibles++;
-                });
-
-                categoria.style.display = visibles > 0 ? '' : 'none';
-            });
-        });
-    }
-
-    // SUBIR FOTOGRAFÍAS
-    document.querySelectorAll('.form-subir-foto').forEach(form => {
-        form.addEventListener('submit', async function (e) {
-            e.preventDefault();
-
-            const resultado = form.parentElement.querySelector('.resultado-foto');
-            const boton = form.querySelector('button');
-
-            boton.disabled = true;
-            boton.textContent = 'Subiendo...';
-
-            try {
-                const respuesta = await fetch(form.action, {
-                    method: 'POST',
-                    body: new FormData(form),
-                    headers: {'X-Requested-With': 'XMLHttpRequest'}
-                });
-
-                const data = await respuesta.json();
-
-                if (!respuesta.ok || !data.success) {
-                    throw new Error(data.message || 'No se pudo subir la imagen.');
-                }
-
-                resultado.textContent = 'Fotografía cargada correctamente.';
-                resultado.className = 'resultado-foto text-xs mt-2 text-green-600';
-
-                setTimeout(() => location.reload(), 700);
-
-            } catch (error) {
-                resultado.textContent = error.message;
-                resultado.className = 'resultado-foto text-xs mt-2 text-red-600';
-
-                boton.disabled = false;
-                boton.textContent = 'Subir foto';
-            }
-        });
-    });
-
-    // ELIMINAR FOTOGRAFÍAS
-    document.querySelectorAll('.form-eliminar-foto').forEach(form => {
-        form.addEventListener('submit', async function (e) {
-            e.preventDefault();
-
-            if (!confirm('¿Querés eliminar esta fotografía?')) return;
-
-            try {
-                const respuesta = await fetch(form.action, {
-                    method: 'POST',
-                    body: new FormData(form)
-                });
-
-                const data = await respuesta.json();
-
-                if (!respuesta.ok || !data.success) {
-                    throw new Error(data.message || 'No se pudo eliminar la fotografía.');
-                }
-
-                location.reload();
-
-            } catch (error) {
-                alert(error.message);
-            }
-        });
-    });
 
     // CARGA ZIP
     const formZip = document.getElementById('form-zip');
@@ -457,14 +367,15 @@ document.addEventListener('DOMContentLoaded', function () {
 
 <script>
     function cambiarVista(vista) {
-        const contenedor = document.getElementById('contenedor-categorias');
+        const contenedores = [
+            document.getElementById('contenedor-categorias'),
+            document.getElementById('resultados-busqueda')
+        ];
         const botonTarjetas = document.getElementById('vista-tarjetas');
         const botonLista = document.getElementById('vista-lista');
 
-        if (!contenedor) return;
-
         if (vista === 'lista') {
-            contenedor.classList.add('vista-lista');
+            contenedores.forEach(c => c && c.classList.add('vista-lista'));
 
             botonLista.classList.add('bg-blue-600', 'text-white');
             botonLista.classList.remove('bg-white', 'text-gray-700');
@@ -472,7 +383,7 @@ document.addEventListener('DOMContentLoaded', function () {
             botonTarjetas.classList.remove('bg-blue-600', 'text-white');
             botonTarjetas.classList.add('bg-white', 'text-gray-700');
         } else {
-            contenedor.classList.remove('vista-lista');
+            contenedores.forEach(c => c && c.classList.remove('vista-lista'));
 
             botonTarjetas.classList.add('bg-blue-600', 'text-white');
             botonTarjetas.classList.remove('bg-white', 'text-gray-700');
@@ -491,15 +402,68 @@ document.addEventListener('DOMContentLoaded', function () {
 </script>
 
 <script>
+    async function refrescarTarjeta(card) {
+        const id = card.dataset.productoId;
+        const base = document.getElementById('contenedor-categorias').dataset.tarjetaUrl;
+
+        const url = new URL(
+            base.replace(/\/0\/tarjeta\/$/, '/' + id + '/tarjeta/'),
+            window.location.origin
+        );
+
+        if (card.closest('#resultados-busqueda')) {
+            url.searchParams.set('mostrar_categoria', '1');
+        }
+
+        const resp = await fetch(url, {
+            headers: {'X-Requested-With': 'XMLHttpRequest'}
+        });
+        const data = await resp.json();
+
+        if (!resp.ok || !data.success) {
+            throw new Error(data.message || 'No se pudo actualizar la tarjeta.');
+        }
+
+        const tmp = document.createElement('div');
+        tmp.innerHTML = data.html;
+
+        const nueva = tmp.querySelector('.producto-card');
+        if (!nueva) throw new Error('Respuesta inválida.');
+
+        // Conservar lo que el usuario escribió y todavía no guardó
+        const formViejo = card.querySelector('.ajax-save-form');
+        const formNuevo = nueva.querySelector('.ajax-save-form');
+
+        if (formViejo && formNuevo) {
+            formViejo.querySelectorAll('input[name], textarea[name]').forEach(function (campo) {
+                if (campo.name === 'csrfmiddlewaretoken' || campo.name === 'producto_id') return;
+
+                const destino = formNuevo.querySelector('[name="' + campo.name + '"]');
+                if (!destino) return;
+
+                if (campo.type === 'checkbox') {
+                    destino.checked = campo.checked;
+                } else {
+                    destino.value = campo.value;
+                }
+            });
+        }
+
+        card.replaceWith(nueva);
+    }
+
     document.addEventListener('submit', async function (event) {
         const form = event.target;
 
         if (!form.classList.contains('ajax-form')) return;
+        if (event.defaultPrevented) return;
 
         event.preventDefault();
 
         const boton = form.querySelector('button[type="submit"]');
         if (boton) boton.disabled = true;
+
+        const card = form.closest('.producto-card');
 
         try {
             const respuesta = await fetch(form.action, {
@@ -518,11 +482,21 @@ document.addEventListener('DOMContentLoaded', function () {
                 return;
             }
 
-            window.location.reload();
-
         } catch (error) {
             alert('Ocurrió un error al comunicarse con el servidor.');
             if (boton) boton.disabled = false;
+            return;
+        }
+
+        // La foto ya se guardó. Si el refresco falla, se recarga como antes.
+        try {
+            if (card) {
+                await refrescarTarjeta(card);
+            } else {
+                window.location.reload();
+            }
+        } catch (error) {
+            window.location.reload();
         }
     });
 </script>
@@ -746,6 +720,118 @@ document.addEventListener('DOMContentLoaded', function () {
 
     });
 
+});
+</script>
+
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+
+    const input = document.getElementById('buscar-producto');
+    const estado = document.getElementById('estado-busqueda');
+    const resultados = document.getElementById('resultados-busqueda');
+    const categorias = document.getElementById('contenedor-categorias');
+
+    if (!input || !resultados || !categorias) return;
+
+    let temporizador = null;
+    let controlador = null;
+    let textoActual = '';
+
+    function mostrarEstado(msg, clase) {
+        estado.classList.remove('hidden');
+        estado.textContent = msg;
+        estado.className = 'text-xs mt-2 ' + (clase || 'text-gray-500');
+    }
+
+    function salirDeBusqueda() {
+        if (controlador) controlador.abort();
+        clearTimeout(temporizador);
+        resultados.innerHTML = '';
+        resultados.classList.add('hidden');
+        categorias.classList.remove('hidden');
+        estado.classList.add('hidden');
+        textoActual = '';
+    }
+
+    async function buscar(texto, offset) {
+        if (controlador) controlador.abort();
+        controlador = new AbortController();
+
+        const url = new URL(input.dataset.url, window.location.origin);
+        url.searchParams.set('q', texto);
+        url.searchParams.set('offset', offset);
+
+        if (offset === 0) mostrarEstado('Buscando...', 'text-blue-600');
+
+        try {
+            const resp = await fetch(url, {
+                headers: {'X-Requested-With': 'XMLHttpRequest'},
+                signal: controlador.signal
+            });
+            const data = await resp.json();
+
+            if (!resp.ok || !data.success) {
+                throw new Error(data.message || 'No se pudo buscar.');
+            }
+
+            if (texto !== textoActual) return;
+
+            categorias.classList.add('hidden');
+            resultados.classList.remove('hidden');
+
+            const viejo = resultados.querySelector('.cargar-mas-resultados');
+            if (viejo) viejo.remove();
+
+            if (offset === 0) resultados.innerHTML = '';
+
+            if (data.html.trim()) {
+                const bloque = document.createElement('div');
+                bloque.innerHTML = data.html;
+                resultados.appendChild(bloque);
+                mostrarEstado('Resultados para "' + texto + '"');
+            } else if (offset === 0) {
+                resultados.innerHTML =
+                    '<p class="text-sm text-gray-500 text-center py-8">No se encontraron productos.</p>';
+                mostrarEstado('Sin resultados');
+            }
+
+            if (data.hay_mas) {
+                const boton = document.createElement('button');
+                boton.type = 'button';
+                boton.className =
+                    'cargar-mas-resultados mt-4 bg-gray-100 hover:bg-gray-200 text-gray-700 px-4 py-2 rounded-lg text-sm';
+                boton.textContent = 'Cargar 30 resultados más';
+                boton.addEventListener('click', function () {
+                    boton.disabled = true;
+                    boton.textContent = 'Cargando...';
+                    buscar(texto, data.siguiente_offset);
+                });
+                resultados.appendChild(boton);
+            }
+
+        } catch (error) {
+            if (error.name === 'AbortError') return;
+            mostrarEstado('Error: ' + error.message, 'text-red-600');
+        }
+    }
+
+    input.addEventListener('input', function () {
+        const texto = this.value.trim();
+
+        clearTimeout(temporizador);
+
+        if (texto.length < 2) {
+            salirDeBusqueda();
+            return;
+        }
+
+        textoActual = texto;
+        mostrarEstado('Buscando...', 'text-blue-600');
+
+        temporizador = setTimeout(function () {
+            buscar(texto, 0);
+        }, 350);
+    });
 });
 </script>
 

@@ -135,6 +135,86 @@ def cargar_productos_categoria(request, categoria_id):
         'siguiente_offset': offset + len(resultados),
     })
 
+@require_GET
+@tienda_requerida
+def buscar_productos(request):
+    empresa_id = request.user.empresa_id
+    q = (request.GET.get('q') or '').strip()[:100]
+
+    try:
+        offset = int(request.GET.get('offset', 0))
+        offset = max(0, min(offset, 1000000))
+    except (TypeError, ValueError):
+        return JsonResponse(
+            {'success': False, 'message': 'Paginación inválida.'},
+            status=400
+        )
+
+    if len(q) < 2:
+        return JsonResponse({
+            'success': True,
+            'html': '',
+            'hay_mas': False,
+            'siguiente_offset': 0,
+        })
+
+    productos = (
+        productos_publicables(empresa_id)
+        .filter(
+            Q(nombre__icontains=q) |
+            Q(codigo__icontains=q) |
+            Q(categoria__nombre__icontains=q)
+        )
+        .select_related('publicacion', 'categoria')
+        .prefetch_related('imagenes')
+        .order_by('nombre', 'id')
+    )
+
+    limite = 30
+
+    resultados = list(productos[offset:offset + limite + 1])
+
+    hay_mas = len(resultados) > limite
+    resultados = resultados[:limite]
+
+    html = render_to_string(
+        'mi_tienda/_productos_categoria.html',
+        {
+            'productos': resultados,
+            'mostrar_categoria': True,
+        },
+        request=request
+    )
+
+    return JsonResponse({
+        'success': True,
+        'html': html,
+        'hay_mas': hay_mas,
+        'siguiente_offset': offset + len(resultados),
+    })
+
+
+@require_GET
+@tienda_requerida
+def tarjeta_producto(request, producto_id):
+    producto = get_object_or_404(
+        productos_publicables(request.user.empresa_id)
+        .select_related('publicacion', 'categoria')
+        .prefetch_related('imagenes'),
+        id=producto_id
+    )
+
+    html = render_to_string(
+        'mi_tienda/_productos_categoria.html',
+        {
+            'productos': [producto],
+            'mostrar_categoria': request.GET.get('mostrar_categoria') == '1',
+        },
+        request=request
+    )
+
+    return JsonResponse({'success': True, 'html': html})
+
 @require_POST
 @tienda_requerida
 def guardar_categoria(request, categoria_id):
