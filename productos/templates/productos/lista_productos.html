@@ -48,64 +48,24 @@
 
     <!-- Productos por categoría -->
     {% for categoria in categorias %}
-    <div class="mb-6 categoria-bloque" data-categoria-id="{{ categoria.id }}">
-          <div class="flex items-center gap-2 mb-2 categoria-titulo"
-        data-url="{% url 'editar_categoria' categoria.id %}">
-
-      <h2 class="text-xl font-semibold categoria-nombre">{{ categoria.nombre }}</h2>
-
-      <button type="button"
-              class="btn-editar-categoria text-gray-400 hover:text-blue-600 text-sm"
-              title="Corregir nombre">
-        ✏️
-      </button>
-    </div>
-      <div id="productos-categoria-{{ categoria.id }}" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-        {% for p in productos %}
-        {% if p.categoria == categoria %}
-        <div class="bg-white p-4 rounded-xl border border-gray-200 shadow-sm hover:shadow-md transition producto-card" data-categoria="{{ p.categoria.id }}" data-producto-id="{{ p.id }}">
-          <h3 class="text-lg font-semibold">{{ p.nombre }}</h3>
-          <p class="text-sm text-gray-500">Código: {{ p.codigo }}</p>
-          <p>
-            Stock:
-            {% if p.tipo_venta == "unidad" %}
-            {{ p.stock_actual|floatformat:0 }}
-            {% else %}
-            {{ p.stock_actual|floatformat:2 }}
-            {% endif %}
-          </p>
-          {% if p.venta_por_caja %}
-            <p>
-              Precio por caja:
-              ${{ p.precio_venta|formato_precio }}
-            </p>
-            <p class="text-sm text-gray-500">
-              {{ p.metros_cuadrados_por_caja|floatformat:3 }} m² por caja
-              · ${{ p.precio_por_m2|formato_precio }} / m²
-            </p>
-          {% else %}
-            <p>Precio: ${{ p.precio_venta|formato_precio }}</p>
-          {% endif %}
-                    <div class="flex items-center justify-between mt-3">
-                      <a href="{% url 'editar_producto' p.id %}"
-                        class="inline-flex items-center gap-1 px-2 py-1 rounded text-sm font-medium text-blue-600 hover:bg-blue-50 hover:text-blue-800 transition">
-                        ✏️ Editar
-                      </a>
-                      <button type="button"
-                              class="btn-eliminar-producto inline-flex items-center gap-1 px-2 py-1 rounded text-sm font-medium text-red-600 hover:bg-red-50 hover:text-red-800 transition"
-                              data-producto-id="{{ p.id }}"
-                              data-producto-nombre="{{ p.nombre }}">
-                        🗑️ Eliminar
-                      </button>
-                    </div>
-        </div>
-        {% endif %}
-        {% endfor %}
+    <div class="mb-6 categoria-bloque hidden" data-categoria-id="{{ categoria.id }}">
+      <div class="flex items-center gap-2 mb-2 categoria-titulo"
+           data-url="{% url 'editar_categoria' categoria.id %}">
+        <h2 class="text-xl font-semibold categoria-nombre">{{ categoria.nombre }}</h2>
+        <button type="button"
+                class="btn-editar-categoria text-gray-400 hover:text-blue-600 text-sm"
+                title="Corregir nombre">✏️</button>
       </div>
+      <div id="productos-categoria-{{ categoria.id }}" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"></div>
     </div>
     {% empty %}
     <p>No hay productos registrados.</p>
     {% endfor %}
+
+    <p id="sin-resultados" class="hidden text-gray-500">No se encontraron productos.</p>
+    <div id="centinela" class="h-1"></div>
+    {{ productos_data|json_script:"productos-data" }}
+
   </div>
 </div>
 
@@ -557,19 +517,13 @@
 <!-- Toast -->
 <div id="toast-container" class="fixed top-4 right-4 z-50 space-y-2"></div>
 
+
 <!-- Scripts -->
 <script>
   function openModal() { document.getElementById('modal').classList.remove('hidden'); }
   function closeModal() { document.getElementById('modal').classList.add('hidden'); }
   function openCategoriaModal() { document.getElementById('modalCategoria').classList.remove('hidden'); }
   function closeCategoriaModal() { document.getElementById('modalCategoria').classList.add('hidden'); }
-
-  document.getElementById('buscador').addEventListener('input', function () {
-    const query = this.value.toLowerCase();
-    document.querySelectorAll('.producto-card').forEach(p => {
-      p.style.display = p.textContent.toLowerCase().includes(query) ? '' : 'none';
-    });
-  });
 </script>
 
 <!-- AJAX Categorías -->
@@ -687,69 +641,7 @@ document.addEventListener('DOMContentLoaded', function () {
             form.reset();
             alerta.classList.add('hidden');
 
-        // Insertar producto en su categoría por ID
-        const grid = document.getElementById(`productos-categoria-${data.producto.categoria_id}`);
-        if (grid) {
-          const card = document.createElement("div");
-          card.className = "bg-white p-4 rounded shadow producto-card";
-                    card.dataset.productoId = data.producto.id;
-          card.dataset.categoria = data.producto.categoria_id;
-          card.innerHTML = `
-            <h3 class="text-lg font-semibold">
-              ${escapeHtml(data.producto.nombre)}
-            </h3>
-
-            <p class="text-sm text-gray-500">
-              Código: ${escapeHtml(data.producto.codigo)}
-            </p>
-
-            <p>
-              Stock:
-              ${
-                data.producto.tipo_venta === "unidad"
-                  ? Math.round(data.producto.stock_actual)
-                  : Number(data.producto.stock_actual).toFixed(2)
-              }
-            </p>
-
-            ${
-              data.producto.venta_por_caja
-                ? `
-                  <p>
-                    Precio por caja:
-                    $${Number(data.producto.precio_venta).toLocaleString("es-AR")}
-                  </p>
-
-                  <p class="text-sm text-gray-500">
-                    ${Number(data.producto.metros_cuadrados_por_caja).toFixed(3)} m² por caja
-                    ·
-                    $${Number(data.producto.precio_por_m2).toLocaleString("es-AR")} / m²
-                  </p>
-                `
-                : `
-                  <p>
-                    Precio:
-                    $${Number(data.producto.precio_venta).toLocaleString("es-AR")}
-                  </p>
-                `
-            }
-
-            <div class="flex items-center justify-between mt-3">
-              <a href="/productos/editar/${data.producto.id}/"
-                class="inline-flex items-center gap-1 px-2 py-1 rounded text-sm font-medium text-blue-600 hover:bg-blue-50 hover:text-blue-800 transition">
-                ✏️ Editar
-              </a>
-
-              <button type="button"
-                      class="btn-eliminar-producto inline-flex items-center gap-1 px-2 py-1 rounded text-sm font-medium text-red-600 hover:bg-red-50 hover:text-red-800 transition"
-                      data-producto-id="${data.producto.id}"
-                      data-producto-nombre="${escapeHtml(data.producto.nombre)}">
-                🗑️ Eliminar
-              </button>
-            </div>
-          `;
-          grid.appendChild(card);
-        }
+        window.catalogo.agregar(data.card);
 
       } else {
         alerta.textContent = data.message || "Error al crear producto";
@@ -986,27 +878,132 @@ function generarCodigoProducto() {
 }
 </script>
 
-<!--Filtrar por categoria-->
+<!-- Listado, buscador y filtro -->
 <script>
-document.addEventListener('DOMContentLoaded', function () {
+(function () {
+  const TANDA = 60;
+  const URL_EDITAR = "{% url 'editar_producto' 0 %}";
+  const buscador = document.getElementById('buscador');
   const filtro = document.getElementById('filtro-categoria');
+  const centinela = document.getElementById('centinela');
+  const sinResultados = document.getElementById('sin-resultados');
+  const bloques = [...document.querySelectorAll('.categoria-bloque')];
 
-  if (!filtro) return;
+  const normalizar = t => String(t ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+  const escapar = t => String(t ?? '').replace(/[&<>"']/g,
+    c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#039;' }[c]));
+  const preparar = p => ({ ...p, texto: normalizar(p.nombre + ' ' + p.codigo) });
 
-  filtro.addEventListener('change', function () {
-    const categoriaSeleccionada = this.value;
+  let productos = JSON.parse(document.getElementById('productos-data').textContent).map(preparar);
+  let cola = [];
+  let pos = 0;
 
-    document.querySelectorAll('.categoria-bloque').forEach(bloque => {
-      const catId = bloque.dataset.categoriaId;
+  function crearCard(p) {
+    const card = document.createElement('div');
+    card.className = 'bg-white p-4 rounded-xl border border-gray-200 shadow-sm hover:shadow-md transition producto-card';
+    card.dataset.productoId = p.id;
+    card.dataset.categoria = p.categoria_id;
 
-      if (categoriaSeleccionada === 'todas' || categoriaSeleccionada === catId) {
-        bloque.style.display = '';
-      } else {
-        bloque.style.display = 'none';
-      }
+    const precio = p.venta_por_caja
+      ? `<p>Precio por caja: $${escapar(p.precio)}</p>
+         <p class="text-sm text-gray-500">${escapar(p.m2)} m² por caja · $${escapar(p.precio_m2)} / m²</p>`
+      : `<p>Precio: $${escapar(p.precio)}</p>`;
+
+    card.innerHTML = `
+      <h3 class="text-lg font-semibold">${escapar(p.nombre)}</h3>
+      <p class="text-sm text-gray-500">Código: ${escapar(p.codigo)}</p>
+      <p>Stock: ${escapar(p.stock)}</p>
+      ${precio}
+      <div class="flex items-center justify-between mt-3">
+        <a href="${URL_EDITAR.replace('/0/', `/${p.id}/`)}"
+           class="inline-flex items-center gap-1 px-2 py-1 rounded text-sm font-medium text-blue-600 hover:bg-blue-50 hover:text-blue-800 transition">
+          ✏️ Editar
+        </a>
+        <button type="button"
+                class="btn-eliminar-producto inline-flex items-center gap-1 px-2 py-1 rounded text-sm font-medium text-red-600 hover:bg-red-50 hover:text-red-800 transition"
+                data-producto-id="${p.id}"
+                data-producto-nombre="${escapar(p.nombre)}">
+          🗑️ Eliminar
+        </button>
+      </div>`;
+    return card;
+  }
+
+  function mostrarMas(cantidad = TANDA) {
+    const fin = Math.min(pos + cantidad, cola.length);
+    for (; pos < fin; pos++) {
+      const { bloque, grid, producto } = cola[pos];
+      bloque.classList.remove('hidden');
+      if (producto) grid.appendChild(crearCard(producto));
+    }
+  }
+
+  const observer = new IntersectionObserver(([entrada]) => {
+    if (!entrada.isIntersecting || pos >= cola.length) return;
+    mostrarMas();
+    observar();
+  }, { rootMargin: '600px' });
+
+  // Volver a observar hace que siga cargando si el final todavía está a la vista
+  function observar() {
+    observer.unobserve(centinela);
+    observer.observe(centinela);
+  }
+
+  function actualizar(cantidad = TANDA) {
+    const terminos = normalizar(buscador.value).split(/\s+/).filter(Boolean);
+    const porCategoria = new Map();
+
+    for (const p of productos) {
+      if (!terminos.every(t => p.texto.includes(t))) continue;
+      const clave = String(p.categoria_id);
+      if (!porCategoria.has(clave)) porCategoria.set(clave, []);
+      porCategoria.get(clave).push(p);
+    }
+
+    cola = [];
+    pos = 0;
+
+    bloques.forEach(bloque => {
+      const id = bloque.dataset.categoriaId;
+      const grid = document.getElementById(`productos-categoria-${id}`);
+      bloque.classList.add('hidden');
+      grid.replaceChildren();
+
+      if (filtro.value !== 'todas' && filtro.value !== id) return;
+
+      const lista = porCategoria.get(id) || [];
+      lista.forEach(producto => cola.push({ bloque, grid, producto }));
+      // Sin búsqueda, las categorías vacías se siguen mostrando
+      if (!lista.length && !terminos.length) cola.push({ bloque, grid, producto: null });
     });
+
+    mostrarMas(cantidad);
+    sinResultados.classList.toggle('hidden', !(terminos.length && !cola.length));
+    observar();
+  }
+
+  let espera;
+  buscador.addEventListener('input', () => {
+    clearTimeout(espera);
+    espera = setTimeout(() => actualizar(), 150);
   });
-});
+  filtro.addEventListener('change', () => actualizar());
+
+  window.catalogo = {
+    agregar(p) {
+      productos = productos.filter(x => x.id !== p.id);
+      productos.push(preparar(p));
+      actualizar(Math.max(pos + 1, TANDA));
+    },
+    quitar(id) {
+      productos = productos.filter(x => String(x.id) !== String(id));
+      document.querySelector(`.producto-card[data-producto-id="${id}"]`)?.remove();
+    }
+  };
+
+  actualizar();
+})();
 </script>
 
 
@@ -1191,13 +1188,7 @@ document.addEventListener('DOMContentLoaded', function () {
           const idEliminado = productoAEliminarId;
 
           // Eliminar la card
-          const card = document.querySelector(
-              `.producto-card[data-producto-id="${idEliminado}"]`
-          );
-
-          if (card) {
-              card.remove();
-          }
+          window.catalogo.quitar(idEliminado);
 
           // Cerrar modal inmediatamente
           modalEliminar.classList.add('hidden');

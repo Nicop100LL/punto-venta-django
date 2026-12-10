@@ -35,4 +35,7 @@ mi_tienda/models.py.bak
 ventas/views.py.bak_20261206_134043
 ventas/arca/service.py.bak_20261206_134043
 ventas/templates/ventas/lista_clientes.html.bak_20261206_134043
+mi_tienda/templates/mi_tienda/panel.html.bakproductos/views.py.backup
+productos/views.py.backup
+productos/templates/productos/lista_productos.html.backup
 mi_tienda/templates/mi_tienda/panel.html.bak

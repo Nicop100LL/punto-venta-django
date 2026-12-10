@@ -29,6 +29,35 @@ def parse_decimal(value):
         return Decimal('0')
 
 
+from django.template import engines
+from django.template.defaultfilters import floatformat
+
+CAMPOS_CARD = (
+    'id', 'nombre', 'codigo', 'categoria_id', 'stock_actual', 'tipo_venta',
+    'precio_venta', 'venta_por_caja', 'metros_cuadrados_por_caja', 'precio_por_m2',
+)
+
+
+def _datos_card(p):
+    """Datos de una tarjeta, con el mismo formato que usaba el template."""
+    formato_precio = engines['django'].engine.template_libraries['custom_filters'].filters['formato_precio']
+    por_caja = bool(p['venta_por_caja'])
+    decimales = 0 if p['tipo_venta'] == 'unidad' else 2
+
+    return {
+        'id': p['id'],
+        'nombre': p['nombre'],
+        'codigo': p['codigo'],
+        'categoria_id': p['categoria_id'],
+        'stock': str(floatformat(p['stock_actual'], decimales)),
+        'precio': str(formato_precio(p['precio_venta'])),
+        'venta_por_caja': por_caja,
+        'm2': str(floatformat(p['metros_cuadrados_por_caja'], 3)) if por_caja else '',
+        'precio_m2': str(formato_precio(p['precio_por_m2'])) if por_caja else '',
+    }
+    
+    
+
 @login_required
 def lista_productos(request):
     productos = Producto.objects.filter(
@@ -50,7 +79,7 @@ def lista_productos(request):
     )
 
     return render(request, 'productos/lista_productos.html', {
-        'productos': productos,
+        'productos_data': [_datos_card(p) for p in productos.values(*CAMPOS_CARD)],
         'categorias': categorias,
         'categorias_pdf': list(categorias_pdf),
 
@@ -173,6 +202,7 @@ def nuevo_producto(request):
         return JsonResponse({
             'success': True,
             'reactivado': producto_inactivo is not None,  # el frontend usa esto para el aviso
+            'card': _datos_card({c: getattr(producto, c) for c in CAMPOS_CARD}),
             'producto': {
                 'id': producto.id,
                 'nombre': producto.nombre,
@@ -184,7 +214,7 @@ def nuevo_producto(request):
                 'tipo_venta': producto.tipo_venta,
                 'alerta_stock_bajo': producto.alerta_stock_bajo,
                 'stock_minimo_alerta': producto.stock_minimo_alerta,
-                'fecha_vencimiento': producto.fecha_vencimiento.isoformat() if producto.fecha_vencimiento else None,
+                'fecha_vencimiento': producto.fecha_vencimiento,
                 'vende_por_bulto': producto.vende_por_bulto,
                 'unidades_por_bulto': producto.unidades_por_bulto,
                 'precio_por_bulto': float(producto.precio_por_bulto) if producto.precio_por_bulto else None,
