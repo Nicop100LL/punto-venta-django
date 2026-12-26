@@ -69,37 +69,43 @@
     </div>
 
     <div class="grid grid-cols-1 md:grid-cols-6 gap-3 items-end mt-3">
-        <div class="md:col-span-2">
+      <div class="{% if usa_caja %}md:col-span-2{% else %}md:col-span-3{% endif %}">
         <label class="block text-xs font-medium text-gray-500">Código (opcional / lector)</label>
         <input type="text" name="codigo" id="codigo" autocomplete="off"
-                class="mt-1 w-full border border-gray-300 rounded-lg px-2 py-2 text-sm bg-white">
-        </div>
-        <div>
-        <label class="block text-sm font-medium text-gray-700">Cant. (cajas / unid.)</label>
+               class="mt-1 w-full border border-gray-300 rounded-lg px-2 py-2 text-sm bg-white">
+      </div>
+      <div>
+        <label class="block text-sm font-medium text-gray-700">{% if usa_caja %}Cant. (cajas / unid.){% else %}Cantidad{% endif %}</label>
         <input type="number" name="cantidad" id="cantidad" value="1" min="0.001" step="0.001"
-                class="mt-1 w-full border border-gray-300 rounded-lg px-2 py-2 text-sm">
-        </div>
-        <div>
+               class="mt-1 w-full border border-gray-300 rounded-lg px-2 py-2 text-sm">
+      </div>
+      {% if usa_caja %}
+      <div>
         <label class="block text-sm font-medium text-gray-700">o m² necesarios</label>
         <input type="number" name="m2_necesarios" id="m2_necesarios" min="0.001" step="0.001" placeholder="Ej: 25"
-                class="mt-1 w-full border border-gray-300 rounded-lg px-2 py-2 text-sm">
-        </div>
-        <div class="md:col-span-2">
+               class="mt-1 w-full border border-gray-300 rounded-lg px-2 py-2 text-sm">
+      </div>
+      {% endif %}
+      <div class="md:col-span-2">
         <button type="submit" name="agregar" id="btn-agregar" formnovalidate
                 class="w-full bg-blue-600 text-white px-4 py-2 rounded-lg hover:bg-blue-700">
-            Agregar al presupuesto
+          Agregar al presupuesto
         </button>
-        </div>
+      </div>
+    </div>
+
+    <div id="campos-varios" class="hidden grid grid-cols-1 md:grid-cols-3 gap-3 mt-3">
+      <input type="text" name="detalle_varios" maxlength="255" placeholder="Detalle del producto varios"
+             class="md:col-span-2 border border-gray-300 rounded-lg px-2 py-2 text-sm">
+      <input type="number" name="precio_manual" min="0" step="0.01" placeholder="Precio unitario"
+             class="border border-gray-300 rounded-lg px-2 py-2 text-sm">
     </div>
 
     <p class="text-xs text-gray-500 mt-2">
-        Buscá el producto, indicá cantidad de cajas o m² necesarios y presioná Enter.
-        Con m² se calculan las cajas (redondeando hacia arriba) y se ignora la cantidad.
+      Buscá el producto, indicá la cantidad y presioná Enter.
+      {% if usa_caja %}Con m² se calculan las cajas (redondeando hacia arriba) y se ignora la cantidad.{% endif %}
     </p>
-    </div>
-    <p class="text-xs text-gray-500 -mt-2 mb-4">
-      Si completás "m² necesarios", se calculan las cajas (redondeando hacia arriba) y se ignora la cantidad.
-    </p>
+  </div>
 
     <!-- Items -->
     {% if carrito %}
@@ -117,7 +123,7 @@
       <tbody>
         {% for item in carrito %}
         <tr class="border-t">
-          <td class="p-2">{{ item.nombre }}</td>
+          <td class="p-2">{{ item.nombre }}{% if item.detalle %}<br><small class="text-gray-500">{{ item.detalle }}</small>{% endif %}</td>
           <td class="p-2">
             {% if item.venta_por_caja %}
               <strong>{{ item.cantidad|floatformat:"-3" }} caja{{ item.cantidad|pluralize }}</strong><br>
@@ -225,6 +231,7 @@ document.addEventListener('DOMContentLoaded', () => {
     elegidoNombre.textContent = p.nombre;
     elegidoPrecio.textContent = '$' + Math.round(p.precio).toLocaleString('es-AR');
     boxElegido.classList.remove('hidden');
+    toggleVarios();
     cerrar(false);
     setTimeout(() => { inputCantidad.focus(); inputCantidad.select(); }, 60);
   }
@@ -234,7 +241,14 @@ document.addEventListener('DOMContentLoaded', () => {
     boxElegido.classList.add('hidden');
     elegidoNombre.textContent = '';
     elegidoPrecio.textContent = '';
+    toggleVarios();
   }
+
+  function toggleVarios() {
+    document.getElementById('campos-varios')
+      .classList.toggle('hidden', inputCodigo.value.trim() !== '1010');
+  }
+  inputCodigo.addEventListener('input', toggleVarios);
 
   function render() {
     lista.innerHTML = '';

@@ -51,6 +51,8 @@ class EmpresaAdmin(admin.ModelAdmin):
                 "formato_ticket",
                 "activo",
                 "usa_venta_por_caja",
+                "usa_presupuestos",
+                "presupuesto_encabezado",
                 "usa_balanza",
                 "usa_agente_impresion",
             )

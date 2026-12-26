@@ -1,4 +1,8 @@
 from decimal import Decimal
+from uuid import uuid4
+
+
+CODIGO_VARIOS = '1010'
 
 
 def calcular_precio(empresa, producto, cantidad):
@@ -20,9 +24,15 @@ def calcular_precio(empresa, producto, cantidad):
     return producto.precio_venta, None
 
 
-def armar_item(empresa, producto, cantidad):
+def armar_item(empresa, producto, cantidad, precio_manual=None, detalle=''):
     cantidad = Decimal(str(cantidad))
-    precio, tipo = calcular_precio(empresa, producto, cantidad)
+    es_varios = producto.codigo == CODIGO_VARIOS
+
+    if es_varios and precio_manual:
+        precio, tipo = Decimal(str(precio_manual)), None
+    else:
+        precio, tipo = calcular_precio(empresa, producto, cantidad)
+
     item = {
         'producto_id': producto.id,
         'nombre': producto.nombre,
@@ -31,9 +41,15 @@ def armar_item(empresa, producto, cantidad):
         'subtotal': float(precio * cantidad),
         'tipo_precio': tipo,
         'venta_por_caja': tipo == 'caja',
+        'detalle': detalle,
     }
+
+    if es_varios:
+        item['codigo_unico'] = uuid4().hex
+
     if tipo == 'caja':
         item['metros_por_caja'] = float(producto.metros_cuadrados_por_caja)
         item['metros_totales'] = float(cantidad * producto.metros_cuadrados_por_caja)
         item['precio_m2'] = float(producto.precio_por_m2)
+
     return item

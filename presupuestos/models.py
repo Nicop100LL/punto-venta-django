@@ -53,6 +53,8 @@ class DetallePresupuesto(models.Model):
     metros_por_caja = models.DecimalField(max_digits=10, decimal_places=3, null=True, blank=True)
     metros_totales = models.DecimalField(max_digits=10, decimal_places=3, null=True, blank=True)
     precio_m2 = models.DecimalField(max_digits=10, decimal_places=2, null=True, blank=True)
+    tipo_precio = models.CharField(max_length=12, blank=True, default='')
+    detalle = models.CharField(max_length=255, blank=True, default='')
 
     def subtotal(self):
         return self.cantidad * self.precio_unitario

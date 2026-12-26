@@ -17,13 +17,11 @@
       {% endif %}
       <div class="flex flex-col gap-px">
         <h1 class="text-lg font-bold mb-1">{{ empresa.nombre }}</h1>
-        <p class="text-[11px] text-neutral-500">Av. Monteverde 4440</p>
-        <p class="text-[11px] text-neutral-500">Burzaco - Buenos Aires</p>
         {% if empresa.cuit %}<p class="text-[11px] text-neutral-500">CUIT: {{ empresa.cuit }}</p>{% endif %}
         {% if empresa.condicion_iva %}<p class="text-[11px] text-neutral-500">{{ empresa.condicion_iva }}</p>{% endif %}
-        <p class="text-[11px] text-neutral-500">WhatsApp: +54 011 6108-4142</p>
-        <p class="text-[11px] text-neutral-500">Instagram: ceramicasburzaco</p>
-        <p class="text-[11px] text-neutral-500">ceramicasburzaco@gmail.com</p>
+        {% if empresa.presupuesto_encabezado %}
+          <p class="text-[11px] text-neutral-500">{{ empresa.presupuesto_encabezado|linebreaksbr }}</p>
+        {% endif %}
       </div>
     </div>
 
@@ -72,9 +70,9 @@
   <table class="w-full table-fixed border-collapse mb-5 text-xs">
     <thead>
       <tr class="border-b border-neutral-900 text-[10px] uppercase tracking-wide text-neutral-400">
-        <th class="w-[38%] text-left pt-1.5 px-2 pb-2">Descripción</th>
+        <th class="{% if total_metros %}w-[38%]{% else %}w-[52%]{% endif %} text-left pt-1.5 px-2 pb-2">Descripción</th>
         <th class="w-[18%] text-center pt-1.5 px-2 pb-2">Cantidad</th>
-        <th class="w-[14%] text-right pt-1.5 px-2 pb-2">Metros</th>
+        {% if total_metros %}<th class="w-[14%] text-right pt-1.5 px-2 pb-2">Metros</th>{% endif %}
         <th class="w-[15%] text-right pt-1.5 px-2 pb-2">Precio</th>
         <th class="w-[15%] text-right pt-1.5 px-2 pb-2">Importe</th>
       </tr>
@@ -82,7 +80,7 @@
     <tbody>
       {% for item in presupuesto.detalles.all %}
       <tr class="border-b border-neutral-100 align-top">
-        <td class="py-1.5 px-2 text-left">{{ item.descripcion }}</td>
+        <td class="py-1.5 px-2 text-left">{{ item.descripcion }}{% if item.detalle %}<br><small class="text-neutral-500">{{ item.detalle }}</small>{% endif %}</td>
         <td class="py-1.5 px-2 text-center">
           {% if item.metros_por_caja %}
             {{ item.cantidad|floatformat:"-3" }} caja{{ item.cantidad|pluralize }}
@@ -91,9 +89,11 @@
             {{ item.cantidad|floatformat:"-3" }}
           {% endif %}
         </td>
+        {% if total_metros %}
         <td class="py-1.5 px-2 text-right">
           {% if item.metros_totales %}{{ item.metros_totales|floatformat:3 }} m²{% else %}<span class="text-neutral-300">—</span>{% endif %}
         </td>
+        {% endif %}
         <td class="py-1.5 px-2 text-right">
           ${{ item.precio_unitario|floatformat:2|formato_precio }}
           {% if item.precio_m2 %}

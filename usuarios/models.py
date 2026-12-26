@@ -13,6 +13,8 @@ class Empresa(models.Model):
     direccion = models.CharField(max_length=200, blank=True, null=True)
     condicion_iva = models.CharField(max_length=100, blank=True, null=True)
     logo = models.ImageField(upload_to='logos/', blank=True, null=True)  # logo opcional
+    usa_presupuestos = models.BooleanField(default=False)
+    presupuesto_encabezado = models.TextField(blank=True, default='', help_text="Dirección, teléfono, redes, etc.")
     activo = models.BooleanField(default=True)  # empresa activa o no
     telefono = models.CharField(
         max_length=30,

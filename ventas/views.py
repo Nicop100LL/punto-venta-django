@@ -458,11 +458,12 @@ def nueva_venta(request):
         # ELIMINAR PRODUCTO
         # =========================
         elif 'eliminar_codigo_unico' in request.POST:
-            # Borrar un producto VARIOS por su código único
             codigo_unico = request.POST.get('eliminar_codigo_unico')
             request.session['carrito'] = [
                 i for i in carrito if i.get('codigo_unico') != codigo_unico
             ]
+            if not request.session['carrito']:
+                request.session.pop('presupuesto_origen_id', None)
             request.session.modified = True
             return redirect('nueva_venta')
 
@@ -509,7 +510,7 @@ def nueva_venta(request):
                     'tipo_comprobante': tipo_comprobante,
                     'cliente_id': cliente_id_int,
                     'cuenta_corriente': cuenta_corriente,
-                    'saldo_cliente': saldo_cliente_bloqueo,
+                    'saldo_cliente': None,
                     'tipo_pago': tipo_pago,
                     'abrir_modal_caja': abrir_modal_caja,
                     'caja_abierta': caja_abierta,
